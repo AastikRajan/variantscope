@@ -1,0 +1,39 @@
+VariantScope — third-party data and software attributions
+==========================================================
+
+This project bundles data and software from several sources. Each retains its
+own licence. VariantScope is provided for NON-COMMERCIAL, EDUCATIONAL use to
+comply with the most restrictive bundled licence (AlphaMissense, CC BY-NC-SA).
+
+1. AlphaMissense pathogenicity scores  —  CC BY-NC-SA 4.0
+   Cheng, J. et al. "Accurate proteome-wide missense variant effect prediction
+   with AlphaMissense." Science 381, eadg7492 (2023). Google DeepMind.
+   Per-protein substitution scores were retrieved from the AlphaFold Protein
+   Structure Database `amAnnotationsUrl` endpoint (files of the form
+   AF-<accession>-F1-aa-substitutions.csv). Licence requires attribution,
+   ShareAlike, and non-commercial use.
+   https://alphamissense.hegelab.org/ · https://github.com/google-deepmind/alphamissense
+
+2. AlphaFold protein structures  —  CC BY 4.0
+   Jumper, J. et al. "Highly accurate protein structure prediction with
+   AlphaFold." Nature 596, 583–589 (2021).
+   Varadi, M. et al. "AlphaFold Protein Structure Database." NAR 50, D439 (2022).
+   Structures (PDB) retrieved from https://alphafold.ebi.ac.uk (EMBL-EBI /
+   Google DeepMind). Stored gzipped in site/assets/structures/.
+
+3. ClinVar clinical classifications  —  public domain (NCBI)
+   Landrum, M.J. et al. "ClinVar: improving access to variant interpretations
+   and supporting evidence." NAR 46, D1062 (2018).
+   Germline classifications and review status retrieved via NCBI E-utilities
+   (esearch/esummary). Data snapshot taken July 2026.
+   https://www.ncbi.nlm.nih.gov/clinvar/
+
+4. 3Dmol.js  —  BSD-3-Clause
+   Rego, N. & Koes, D. "3Dmol.js: molecular visualization with WebGL."
+   Bioinformatics 31, 1322–1324 (2015). Vendored at site/vendor/3Dmol-min.js.
+   https://3dmol.org/
+
+5. Fonts
+   Space Grotesk — SIL Open Font License 1.1 (Florian Karsten).
+   IBM Plex Mono  — SIL Open Font License 1.1 (IBM).
+   Bundled as woff2 in site/assets/fonts/.

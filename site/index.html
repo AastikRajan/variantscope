@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VariantScope — a protein-variant explainer</title>
+  <meta name="description" content="Search a gene and amino-acid change to see an AlphaMissense damage score, its ClinVar clinical label, and the folded protein in 3D with the residue highlighted. Educational, not diagnostic." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2322d0c3' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23ff3b5c'/%3E%3Cpath d='M16 3v4M16 25v4M3 16h4M25 16h4' stroke='%2322d0c3' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#console">Skip to search</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="scope-glyph" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="16" cy="16" r="2.6" class="scope-dot"/>
+        <path d="M16 2v5M16 25v5M2 16h5M25 16h5" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+      <span class="wordmark">VARIANT<em>SCOPE</em></span>
+    </div>
+    <div class="topbar-right">
+      <span class="chip chip-warn" title="This tool is for education and research. It is not a medical device and must not be used for diagnosis or clinical decisions.">NOT FOR DIAGNOSIS</span>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch color theme">
+        <span class="theme-ico" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== CONSOLE ===================== -->
+    <section class="console" id="console">
+      <div class="console-lead">
+        <p class="eyebrow">PROTEIN-LANGUAGE-MODEL VARIANT READOUT</p>
+        <h1>Find the <span class="grad">signal</span> in a single mutation.</h1>
+        <p class="sub">Enter a gene and an amino-acid change. VariantScope reads an AlphaMissense
+          damage score for that exact substitution, checks it against the ClinVar clinical record,
+          and lights up the residue on the folded protein.</p>
+      </div>
+
+      <form class="query" id="query-form" autocomplete="off">
+        <div class="field field-gene">
+          <label for="gene-select">GENE</label>
+          <select id="gene-select" required></select>
+        </div>
+        <div class="field field-var">
+          <label for="variant-input">AMINO-ACID CHANGE</label>
+          <input id="variant-input" type="text" inputmode="latin" spellcheck="false"
+                 placeholder="e.g. R175H" aria-describedby="var-hint" />
+        </div>
+        <button class="analyze" type="submit">
+          <span class="analyze-label">Analyze</span>
+        </button>
+      </form>
+      <p class="hint" id="var-hint">
+        Format: <code>R175H</code> (wild-type · position · mutant) or just <code>175H</code>.
+        Try:
+        <button class="ex" type="button" data-gene="TP53" data-var="R175H">TP53 R175H</button>
+        <button class="ex" type="button" data-gene="BRCA1" data-var="R1699Q">BRCA1 R1699Q</button>
+        <button class="ex" type="button" data-gene="HBB" data-var="E7V">HBB E7V</button>
+        <button class="ex" type="button" data-gene="PTEN" data-var="R130Q">PTEN R130Q</button>
+      </p>
+      <p class="error-line" id="error-line" role="alert" hidden></p>
+    </section>
+
+    <!-- ===================== RESULT ===================== -->
+    <section class="result" id="result" hidden aria-live="polite">
+      <!-- verdict -->
+      <div class="panel verdict">
+        <div class="panel-head">
+          <span class="panel-tag">READOUT</span>
+          <span class="variant-id" id="variant-id"></span>
+        </div>
+
+        <div class="verdict-grid">
+          <div class="score-block">
+            <p class="metric-label">ALPHAMISSENSE PATHOGENICITY</p>
+            <div class="score-readout">
+              <span class="score-num" id="score-num">0.000</span>
+              <span class="score-scale">/ 1.000</span>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <div class="meter-track"></div>
+              <div class="meter-thresholds"><i style="left:34%"></i><i style="left:56.4%"></i></div>
+              <div class="meter-fill" id="meter-fill"></div>
+              <div class="meter-caret" id="meter-caret"></div>
+            </div>
+            <p class="am-class" id="am-class"></p>
+            <p class="percentile" id="percentile"></p>
+          </div>
+
+          <div class="clinvar-block">
+            <p class="metric-label">CLINVAR CLINICAL RECORD</p>
+            <div class="clinvar-badge" id="clinvar-badge">
+              <span class="cv-label" id="cv-label">—</span>
+              <span class="cv-stars" id="cv-stars" title="ClinVar review status"></span>
+            </div>
+            <p class="cv-note" id="cv-note"></p>
+          </div>
+        </div>
+
+        <dl class="facts" id="facts"></dl>
+      </div>
+
+      <!-- 3D viewer -->
+      <div class="panel viewer-panel">
+        <div class="panel-head">
+          <span class="panel-tag">FOLDED STRUCTURE · ALPHAFOLD</span>
+          <div class="viewer-ctrls">
+            <div class="seg" role="group" aria-label="Colour the structure by">
+              <button type="button" class="seg-btn is-on" data-color="pathogenicity">Damage</button>
+              <button type="button" class="seg-btn" data-color="plddt">Confidence</button>
+            </div>
+            <button type="button" class="mini-btn" id="spin-btn" aria-pressed="true">Spin</button>
+            <button type="button" class="mini-btn" id="focus-btn">Focus residue</button>
+          </div>
+        </div>
+        <div class="viewer-stage">
+          <div id="viewer" class="viewer"></div>
+          <div class="viewer-loading" id="viewer-loading">acquiring structure…</div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+
+      <!-- spectrum signature -->
+      <div class="panel spectrum-panel">
+        <div class="panel-head">
+          <span class="panel-tag">VARIANT SPECTRUM · per-residue mean damage across the chain</span>
+          <span class="scrub-readout" id="scrub-readout"></span>
+        </div>
+        <div class="spectrum-wrap">
+          <canvas id="spectrum" class="spectrum" height="72"></canvas>
+          <div class="caliper" id="caliper" hidden><span class="caliper-flag" id="caliper-flag"></span></div>
+          <div class="axis" id="axis"></div>
+        </div>
+
+        <div class="subs">
+          <p class="subs-title">Every substitution at position <b id="subs-pos">—</b>
+            <span class="subs-sub">(wild-type <b id="subs-wt">—</b> · sorted by damage)</span></p>
+          <div class="subs-row" id="subs-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== IDLE / FEATURED ===================== -->
+    <section class="featured" id="featured">
+      <div class="feat-head">
+        <span class="panel-tag">HOW IT READS</span>
+      </div>
+      <div class="feat-grid">
+        <article>
+          <h3>1 · The damage score</h3>
+          <p>AlphaMissense — a protein-language model from Google DeepMind — rates how likely a
+            missense change is to disrupt the protein, from 0 (benign) to 1 (pathogenic). We show the
+            exact score and where it sits among every possible variant in that protein.</p>
+        </article>
+        <article>
+          <h3>2 · The clinical record</h3>
+          <p>ClinVar aggregates clinical labels submitted by labs worldwide. When a real record exists
+            for your variant, we surface its classification and its review confidence — from a single
+            submitter up to an expert panel.</p>
+        </article>
+        <article>
+          <h3>3 · The structure</h3>
+          <p>The AlphaFold-predicted fold is drawn in 3D. The mutated residue is marked, and the whole
+            chain can be coloured by predicted damage or by model confidence (pLDDT).</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="siteftr">
+    <p class="disclaimer"><b>Educational tool — not medical advice.</b> VariantScope is a research and
+      teaching demonstration. It is not validated for clinical use and must not inform diagnosis or
+      treatment. Scores are model predictions; clinical labels reflect third-party ClinVar submissions
+      and can change.</p>
+    <div class="sources">
+      <span>Damage scores: <a href="https://alphamissense.hegelab.org" rel="noopener">AlphaMissense</a>
+        (Google DeepMind), served via AlphaFold DB — <b>CC BY-NC-SA 4.0</b>.</span>
+      <span>Structures: <a href="https://alphafold.ebi.ac.uk" rel="noopener">AlphaFold DB</a>
+        (EMBL-EBI / DeepMind) — CC BY 4.0.</span>
+      <span>Clinical labels: <a href="https://www.ncbi.nlm.nih.gov/clinvar/" rel="noopener">NCBI ClinVar</a>
+        — public domain.</span>
+      <span>Viewer: <a href="https://3dmol.org" rel="noopener">3Dmol.js</a> — BSD-3.</span>
+    </div>
+    <p class="coverage" id="coverage"></p>
+    <p class="noncommercial">Non-commercial use only, per the AlphaMissense licence.</p>
+  </footer>
+
+  <script src="./vendor/3Dmol-min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
